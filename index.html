@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Cut half-frame film scans into single frames. Your photos never leave your device." />
+    <meta name="referrer" content="no-referrer" />
+    <title>Guillotina</title>
+    <link rel="stylesheet" href="/src/ui/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Guillotina</h1>
+      <p>Cut half-frame scans into single frames. Your photos never leave your device.</p>
+
+      <label for="files">Choose scans or a zip</label>
+      <input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp,.zip,application/zip" />
+
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>
