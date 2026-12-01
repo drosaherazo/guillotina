@@ -15,6 +15,8 @@ import { detectFrames } from './detect-frames';
 interface Expectation {
   /** Frames a person counts in the Scan. */
   frames: number;
+  /** `ratio` when a person sees no Gap (overlapping Frames); `gaps` otherwise. */
+  method?: 'gaps' | 'ratio';
   /** Rough true Frames, if measured: each found Frame must sit inside one, losing little. */
   rects?: Rect[];
 }
@@ -30,15 +32,17 @@ const scans = existsSync(folder)
 describe.runIf(scans.length > 0)('detectFrames on real Scans', () => {
   for (const name of scans) {
     it(`cuts ${name}`, () => {
-      const jpeg = decode(readFileSync(join(folder, name)), { useTArray: true, maxMemoryUsageInMB: 2048 });
-      const scan: Pixels = { width: jpeg.width, height: jpeg.height, data: new Uint8ClampedArray(jpeg.data.buffer) };
+      const file = readFileSync(join(folder, name));
+      const jpeg = decode(file, { useTArray: true, maxMemoryUsageInMB: 2048 });
+      const decoded: Pixels = { width: jpeg.width, height: jpeg.height, data: new Uint8ClampedArray(jpeg.data.buffer) };
+      const scan = applyOrientation(decoded, exifOrientation(file));
       const detection = detectFrames(scan);
 
       if (process.env.CROPS) writeCrops(name, scan, detection.frames);
 
       const expected = expectations[name];
       expect(expected, `${name} needs an entry in expected.json`).toBeDefined();
-      expect(detection.method).toBe('gaps');
+      expect(detection.method).toBe(expected!.method ?? 'gaps');
       expect(detection.frames).toHaveLength(expected!.frames);
       expected!.rects?.forEach((truth, i) => {
         const found = detection.frames[i] as Rect;
@@ -56,6 +60,38 @@ describe.runIf(scans.length > 0)('detectFrames on real Scans', () => {
   }
 });
 
+/** The EXIF orientation tag of a JPEG (1 when absent). Browsers apply it when decoding. */
+function exifOrientation(file: Buffer): number {
+  let offset = 2;
+  while (offset + 4 < file.length && file[offset] === 0xff) {
+    const marker = file[offset + 1];
+    const length = file.readUInt16BE(offset + 2);
+    if (marker === 0xda) break;
+    if (marker === 0xe1 && file.toString('ascii', offset + 4, offset + 8) === 'Exif') {
+      const tiff = offset + 10;
+      const little = file.toString('ascii', tiff, tiff + 2) === 'II';
+      const u16 = (at: number) => (little ? file.readUInt16LE(at) : file.readUInt16BE(at));
+      const u32 = (at: number) => (little ? file.readUInt32LE(at) : file.readUInt32BE(at));
+      const ifd = tiff + u32(tiff + 4);
+      for (let i = 0; i < u16(ifd); i++) {
+        const entry = ifd + 2 + i * 12;
+        if (u16(entry) === 0x0112) return u16(entry + 8);
+      }
+    }
+    offset += 2 + length;
+  }
+  return 1;
+}
+
+/** Turns decoded pixels the way a browser shows them. The fixtures only use 1 and 3. */
+function applyOrientation(scan: Pixels, orientation: number): Pixels {
+  if (orientation === 1) return scan;
+  if (orientation !== 3) throw new Error(`EXIF orientation ${orientation} not handled by the test decoder`);
+  const words = new Uint32Array(scan.data.buffer.slice(0));
+  words.reverse();
+  return { width: scan.width, height: scan.height, data: new Uint8ClampedArray(words.buffer) };
+}
+
 function writeCrops(name: string, scan: Pixels, frames: Rect[]) {
   const out = join(import.meta.dirname, '../../.scratch/crops');
   mkdirSync(out, { recursive: true });
@@ -70,5 +106,5 @@ function writeCrops(name: string, scan: Pixels, frames: Rect[]) {
     const jpeg = encode({ width: rect.width, height: rect.height, data }, 90);
     writeFileSync(join(out, `${stem}_${side}.jpg`), jpeg.data);
   });
-  console.log(name, JSON.stringify(frames));
+  writeFileSync(join(out, `${stem}.json`), JSON.stringify(frames));
 }

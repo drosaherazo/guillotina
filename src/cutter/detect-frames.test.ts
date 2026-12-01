@@ -66,6 +66,12 @@ describe('detectFrames', () => {
     expectGapCut({ frames: 3, gap: 45, seed: 13 });
   });
 
+  it('keeps the place of dark or blank Frames that look like the film', () => {
+    expectGapCut({ frames: 2, blankFrames: [1], seed: 19 });
+    expectGapCut({ frames: 4, blankFrames: [1], seed: 20 });
+    expectGapCut({ frames: 4, blankFrames: [0], borderEdges: 40, seed: 21 });
+  });
+
   it('keeps a lone Frame whole, trimming only its Border', () => {
     expectGapCut({ frames: 1, seed: 14 });
     expectGapCut({ frames: 1, portrait: true, seed: 15 });
