@@ -210,6 +210,19 @@ body {
   text-decoration-color: currentColor;
 }
 
+/* Four names barely fit at 320 px: spread them across the row instead of wrapping one alone. */
+@media (max-width: 39.99rem) {
+  .languages {
+    flex: 1;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .languages__option {
+    padding: 0 0.125rem;
+  }
+}
+
 /* ── The sleeve: everything readable sits in one calm column ── */
 
 .sleeve {

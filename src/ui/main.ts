@@ -4,7 +4,7 @@ import { type Language, MESSAGES, type Messages, isLanguage, isTextKey, pickLang
 
 /**
  * The single page: pick a Batch (button, file picker or drag and drop), show the
- * progress, hand back the Bundle and list the Skipped files, in es, en or it.
+ * progress, hand back the Bundle and list the Skipped files, in es, en, it or pt.
  */
 
 const STORED_LANGUAGE = 'guillotina:language';

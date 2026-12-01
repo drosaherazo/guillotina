@@ -6,7 +6,7 @@ import type { SkipReason } from '../core/types';
  * string keys through `data-i18n`; the functions build text that carries numbers.
  */
 
-export const LANGUAGES = ['es', 'en', 'it'] as const;
+export const LANGUAGES = ['es', 'en', 'it', 'pt'] as const;
 export type Language = (typeof LANGUAGES)[number];
 export const FALLBACK_LANGUAGE: Language = 'en';
 
@@ -172,7 +172,47 @@ const it: Messages = {
   sourceLink: 'Codice sorgente',
 };
 
-export const MESSAGES: Record<Language, Messages> = { es, en, it };
+const pt: Messages = {
+  documentTitle: 'Guillotina · corte digitalizações de meio quadro em fotogramas avulsos',
+  metaDescription:
+    'Corte digitalizações de filme meio quadro em fotogramas avulsos, lado A, lado B e assim por diante. Suas fotos nunca saem do seu dispositivo.',
+  languageName: 'Português',
+  languageLabel: 'Idioma',
+  tagline:
+    'Corte as digitalizações do seu filme meio quadro em fotogramas avulsos: lado A, lado B e assim até o fim do rolo.',
+  promise: 'Suas fotos nunca saem do seu dispositivo.',
+  promiseDetail: 'Tudo acontece aqui, nesta aba do navegador. Nada é enviado, nunca.',
+  dropLabel: 'Escolher digitalizações ou um zip',
+  dropHint: 'ou solte-as aqui',
+  dropActive: 'Solte para começar a cortar',
+  dropFormats: 'JPEG · PNG · WebP · ZIP',
+  tracklistHeading: 'Lista de faixas',
+  track1Title: 'Carregue',
+  track1Text: 'Digitalizações avulsas ou zips de digitalizações, quantas quiser.',
+  track2Title: 'Corte',
+  track2Text: 'Encontra os espaços entre os fotogramas e as bordas e apara cada fotograma. Nunca gira nada.',
+  track3Title: 'Leve',
+  track3Text: 'Um zip de volta, com suas pastas e cada fotograma nomeado pelo seu lado: _A, _B, _C…',
+  workingHeading: 'Na câmara escura',
+  progress: (done, total) => `${done} de ${total}`,
+  resultHeading: 'Suas cópias já secaram',
+  summary: ({ frames, scans, skipped }) =>
+    `${plural(frames, 'fotograma cortado', 'fotogramas cortados')} de ${plural(scans, 'digitalização', 'digitalizações')}. ` +
+    (skipped === 0 ? 'Nenhum arquivo ignorado.' : `${plural(skipped, 'arquivo ignorado', 'arquivos ignorados')}.`),
+  download: 'Baixar zip',
+  downloadHint: 'Um zip com todos os fotogramas, cada um nomeado pelo seu lado: _A, _B, _C…',
+  skippedHeading: 'Arquivos ignorados',
+  skipReasons: {
+    'unsupported-format': 'Não é um arquivo JPEG, PNG, WebP nem zip.',
+    'unreadable-image': 'Não foi possível ler a imagem; ela pode estar danificada.',
+    'unreadable-zip': 'Não foi possível abrir o zip; ele pode estar danificado.',
+  },
+  failed: 'Algo deu errado ao cortar. Nada foi enviado; tente de novo com menos arquivos.',
+  footer: 'Feito para câmeras meio quadro. Livre e de código aberto sob a licença MIT.',
+  sourceLink: 'Código-fonte',
+};
+
+export const MESSAGES: Record<Language, Messages> = { es, en, it, pt };
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);

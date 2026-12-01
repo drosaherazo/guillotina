@@ -4,7 +4,7 @@ Cut lab scans of half-frame film into single frames. Drop scans or a zip, get ba
 
 **Your photos never leave your device.** Everything runs in your browser, the page makes no request to any other site, and a Content-Security-Policy enforces it. See [ADR 0001](docs/adr/0001-photos-never-leave-the-browser.md).
 
-Live at <https://guillotina.therandomcollection.co>. Available in English, Spanish and Italian.
+Live at <https://guillotina.therandomcollection.co>. Available in English, Spanish, Italian and Portuguese.
 
 ## What it does
 
