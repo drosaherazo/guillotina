@@ -46,6 +46,8 @@ describe('index.html', () => {
   });
 
   it('offers every language in the switcher', () => {
-    for (const language of LANGUAGES) expect(html).toContain(`data-language="${language}"`);
+    for (const language of LANGUAGES) {
+      expect(html).toContain(`<option value="${language}" lang="${language}">${MESSAGES[language].languageName}</option>`);
+    }
   });
 });

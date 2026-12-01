@@ -15,6 +15,18 @@ Live at <https://guillotina.therandomcollection.co>. Available in English, Spani
 
 The vocabulary is defined in [GLOSSARY.md](GLOSSARY.md).
 
+## On every screen
+
+The page is built mobile first and checked in the browser at 320, 390, 768, 1280 and 1920 px and on a phone in landscape, in light and dark mode: nothing scrolls sideways, every touch target is at least 44 px, and all text meets WCAG AAA contrast. The look and its rules are in [docs/brand.md](docs/brand.md).
+
+<p>
+  <img src="docs/screenshots/phone-390.png" alt="Guillotina on a phone after cutting a Batch, light mode" width="200" />
+  <img src="docs/screenshots/phone-390-dark.png" alt="The same screen in dark mode" width="200" />
+  <img src="docs/screenshots/laptop-1280.png" alt="Guillotina on a laptop: the name and the load card side by side, the result and the tracklist below" width="420" />
+</p>
+
+More sizes in [docs/screenshots](docs/screenshots): 320 px, phone landscape, tablet, laptop in dark mode and a 1920 px desktop.
+
 ## Development
 
 Requires Node 24.
@@ -24,8 +36,9 @@ npm ci
 npx playwright install chromium
 npm run dev        # local dev server
 npm test           # unit tests (Vitest)
-npm run test:e2e   # accessibility and privacy checks on the production build (Playwright + axe)
+npm run test:e2e   # accessibility, privacy and responsive checks on the production build (Playwright + axe)
 npm run typecheck
+SCREENSHOTS=1 npx playwright test e2e/responsive.spec.ts   # refresh docs/screenshots
 ```
 
 Every push to `main` that passes the checks deploys to GitHub Pages.
@@ -36,8 +49,9 @@ Every push to `main` that passes the checks deploys to GitHub Pages.
 src/core/      shared contracts between the modules
 src/cutter/    finds the Frames in a Scan (pure, no DOM)
 src/pipeline/  Batch in, Bundle out: unzip, decode, crop, name, zip (Web Worker)
-src/ui/        the page: drop zone, progress, languages, accessibility
+src/ui/        the page: drop zone, progress, languages, accessibility, styles
 e2e/           checks on the production build
+docs/brand.md  colours, type, shape, layout and voice: read before changing the look
 ```
 
 ## License
