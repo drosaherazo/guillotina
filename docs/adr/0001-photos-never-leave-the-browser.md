@@ -8,3 +8,4 @@ Guillotina's core promise is that a user's photos stay on their device, so every
 - Only formats browsers decode natively are supported (JPEG, PNG, WebP).
 - There are no visit statistics. Adding any third-party request means revisiting this decision, not relaxing the CSP quietly.
 - An e2e test fails the build if the page requests anything from another origin.
+- Because nothing depends on a server, the whole app can be cached by a service worker and work offline; an e2e test cuts a Pair with the network switched off.

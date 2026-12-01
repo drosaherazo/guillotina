@@ -12,6 +12,7 @@ Live at <https://guillotina.therandomcollection.co>. Available in English, Spani
 - Handles Pairs and Strips, landscape or portrait. Frames keep the orientation of the scan; nothing is rotated.
 - Finds the Gaps between frames and trims the Borders. When a scan shows no clear Gap, it cuts it into equal half-frame-sized pieces.
 - Lists any file it could not process, with the reason.
+- Installs as an app from the browser (Add to Home Screen, or the install button on desktop) and works with no network once it has been opened once.
 
 The vocabulary is defined in [GLOSSARY.md](GLOSSARY.md).
 
@@ -36,12 +37,14 @@ npm ci
 npx playwright install chromium
 npm run dev        # local dev server
 npm test           # unit tests (Vitest)
-npm run test:e2e   # accessibility, privacy and responsive checks on the production build (Playwright + axe)
+npm run test:e2e   # accessibility, privacy, offline and responsive checks on the production build (Playwright + axe)
 npm run typecheck
 SCREENSHOTS=1 npx playwright test e2e/responsive.spec.ts   # refresh docs/screenshots
 ```
 
 Every push to `main` that passes the checks deploys to GitHub Pages.
+
+The service worker exists only in the production build (`npm run build && npm run preview`), never in `npm run dev`. A new deploy reaches people who already have the app the next time they open it after closing every Guillotina tab: it never swaps files under an open tab.
 
 ## Structure
 
