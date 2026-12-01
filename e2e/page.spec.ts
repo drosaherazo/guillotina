@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
-// The page itself: keyboard-only use, the three languages, and the announcements
+// The page itself: keyboard-only use, the four languages, and the announcements
 // a screen reader user relies on while a real Batch is cut.
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
@@ -149,6 +149,19 @@ test.describe('in Spanish', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'es');
     await expect(page).toHaveTitle(/medio fotograma/);
     await expect(page.getByText('Tus fotos nunca salen de tu dispositivo.')).toBeVisible();
+    await expectAccessible(page);
+  });
+});
+
+test.describe('in Portuguese', () => {
+  test.use({ locale: 'pt-BR' });
+
+  test('picks the browser language', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
+    await expect(page).toHaveTitle(/meio quadro/);
+    await expect(page.getByText('Suas fotos nunca saem do seu dispositivo.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Português' })).toHaveAttribute('aria-pressed', 'true');
     await expectAccessible(page);
   });
 });

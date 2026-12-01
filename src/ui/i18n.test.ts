@@ -7,10 +7,12 @@ describe('pickLanguage', () => {
     expect(pickLanguage(['fr-FR', 'it-IT', 'es'])).toBe('it');
     expect(pickLanguage(['es-419', 'en'])).toBe('es');
     expect(pickLanguage(['EN-gb'])).toBe('en');
+    expect(pickLanguage(['de', 'pt-BR', 'en'])).toBe('pt');
+    expect(pickLanguage(['pt-PT'])).toBe('pt');
   });
 
   it('falls back to English', () => {
-    expect(pickLanguage(['de', 'pt-BR'])).toBe('en');
+    expect(pickLanguage(['de', 'fr-CA'])).toBe('en');
     expect(pickLanguage([])).toBe('en');
   });
 });
@@ -24,6 +26,12 @@ describe('summary', () => {
     );
     expect(MESSAGES.it.summary({ frames: 1, scans: 1, skipped: 3 })).toBe(
       '1 fotogramma tagliato da 1 scansione. 3 file saltati.',
+    );
+    expect(MESSAGES.pt.summary({ frames: 6, scans: 3, skipped: 0 })).toBe(
+      '6 fotogramas cortados de 3 digitalizações. Nenhum arquivo ignorado.',
+    );
+    expect(MESSAGES.pt.summary({ frames: 1, scans: 1, skipped: 2 })).toBe(
+      '1 fotograma cortado de 1 digitalização. 2 arquivos ignorados.',
     );
   });
 });
