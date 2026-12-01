@@ -5,14 +5,123 @@ const FRAME_RATIO = 3 / 4;
 /** Long side : short side below which a Scan is a single Frame (between 4:3 and 3:2). */
 const LONE_FRAME_LIMIT = (4 / 3 + 3 / 2) / 2;
 
+/** Cells of the analysis grid along the Scan's long side. */
+const ANALYSIS_CELLS = 1200;
+/** Share of a line's samples that must match for the line to count as unexposed film. */
+const UNIFORM_SHARE = 0.9;
+/** Colour distance (per channel, 0–255) that still counts as the same film while looking for Gaps. */
+const SEARCH_TOLERANCE = 12;
+/** Bounds for the colour distance learnt from the grain of each Gap or Border. */
+const MIN_TOLERANCE = 6;
+const MAX_TOLERANCE = 32;
+/** Part of the short side, at each edge, left out when looking for Gaps (sprocket holes live there). */
+const EDGE_SKIP = 0.15;
+/** How far into the short side a Border may reach from each edge. */
+const BORDER_REACH = 0.3;
+/** A Frame may be this much shorter or longer than its 3:4 geometry along the long side. */
+const FRAME_SLACK = 0.5;
+/** Frame sizes tried, relative to the 3:4 geometry of the whole short side (Borders shrink it). */
+const FRAME_SCALES = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1];
+/** Cost of each step away from the plain 3:4 geometry, so it wins a tie. */
+const SCALE_COST = 0.5;
+/** Cost per Frame length of throwing away a sliver of a neighbouring Frame at either end. */
+const SLIVER_COST = 0.5;
+/** Cost of leaving a uniform band inside a Frame right at its edge (none at its centre). */
+const IGNORED_RUN_COST = 0.3;
+/** Inward safety margin after every trimmed edge, as a share of the short side. */
+const SAFETY_MARGIN = 0.004;
+
+type Colour = readonly [number, number, number];
+
+/** A band of unexposed film across the Scan: a Gap or an end Border, in grid cells. */
+interface Run {
+  start: number;
+  /** Exclusive. */
+  end: number;
+}
+
+/** The stretch of the long side holding one Frame, in grid cells, with what bounds it. */
+interface Segment {
+  start: number;
+  end: number;
+  before?: Run;
+  after?: Run;
+}
+
 /**
- * Finds the Frames in a Scan.
- *
- * PLACEHOLDER: always gives a Ratio cut. The `cutter` branch replaces it with
- * Gap and Border detection, falling back to `ratioCut` when no Gaps are found.
+ * The Scan seen along its long side: `u` runs along the long side, `v` across it,
+ * so landscape and portrait Scans share one code path.
+ */
+interface View {
+  scan: Pixels;
+  landscape: boolean;
+  long: number;
+  short: number;
+}
+
+/** The Scan box-averaged into cells of `step` × `step` pixels, in (u, v) order. */
+interface Grid {
+  step: number;
+  long: number;
+  short: number;
+  rgb: Uint8Array;
+}
+
+/**
+ * Finds the Frames in a Scan: Gaps along its long side, Borders around it, then a
+ * small inward margin so no line of unexposed film survives. Falls back to a Ratio cut
+ * when the Gaps can't be told apart from the pictures.
  */
 export function detectFrames(scan: Pixels): Detection {
-  return { frames: ratioCut(scan), method: 'ratio' };
+  const landscape = scan.width >= scan.height;
+  const view: View = {
+    scan,
+    landscape,
+    long: landscape ? scan.width : scan.height,
+    short: landscape ? scan.height : scan.width,
+  };
+  if (view.short < 16) return { frames: ratioCut(scan), method: 'ratio' };
+
+  const grid = buildGrid(view);
+  const runs = findUniformRuns(grid);
+  const margin = Math.max(2, Math.round(view.short * SAFETY_MARGIN));
+
+  const segments = chooseGaps(grid, runs);
+  if (segments) {
+    const frames = segments.map((s) => trimSegment(view, grid, s, margin));
+    // Borders along the long edges can make a Pair look as square as a lone Frame,
+    // so a lone-looking Scan needs its Frames, once trimmed, to say otherwise.
+    if (view.long / view.short >= LONE_FRAME_LIMIT || spanRatio(view, frames) >= LONE_FRAME_LIMIT) {
+      return { frames, method: 'gaps' };
+    }
+  }
+
+  // No Gaps: the picture area is a lone Frame, or gets a Ratio cut.
+  const whole = endSegment(grid, runs);
+  const inner = toView(view, trimSegment(view, grid, whole, 0));
+  if (inner.long / inner.short < LONE_FRAME_LIMIT) {
+    return { frames: [trimSegment(view, grid, whole, margin)], method: 'gaps' };
+  }
+  const area = trimSegment(view, grid, whole, 0);
+  const pieces = ratioCut(area);
+  return { frames: pieces.map((r) => ({ ...r, x: r.x + area.x, y: r.y + area.y })), method: 'ratio' };
+}
+
+/** A rectangle's extent along and across the Scan's long side. */
+function toView(view: View, rect: Rect): { long: number; short: number } {
+  return view.landscape ? { long: rect.width, short: rect.height } : { long: rect.height, short: rect.width };
+}
+
+/** Long : short ratio of the area the Frames span together. */
+function spanRatio(view: View, frames: Rect[]): number {
+  const first = frames[0];
+  const last = frames.at(-1);
+  if (!first || !last) return 0;
+  const start = view.landscape ? first.x : first.y;
+  const end = view.landscape ? last.x + last.width : last.y + last.height;
+  const shorts = frames.map((f) => toView(view, f).short).sort((a, b) => a - b);
+  const short = shorts[Math.floor(shorts.length / 2)] as number;
+  return (end - start) / short;
 }
 
 /**
@@ -34,4 +143,431 @@ export function ratioCut({ width, height }: Pick<Pixels, 'width' | 'height'>): R
       ? { x: start, y: 0, width: end - start, height }
       : { x: 0, y: start, width, height: end - start };
   });
+}
+
+// ---------------------------------------------------------------------------
+// Finding Gaps
+
+/** Bands of lines across the short side whose samples all look like one colour. */
+function findUniformRuns(grid: Grid): Run[] {
+  const from = Math.floor(grid.short * EDGE_SKIP);
+  const to = Math.max(from + 1, Math.ceil(grid.short * (1 - EDGE_SKIP)));
+  const samples = new Uint8Array(grid.short * 3);
+  const runs: Run[] = [];
+  let open: Run | undefined;
+  for (let u = 0; u < grid.long; u++) {
+    const n = gridLine(grid, 'across', u, from, to, samples);
+    const uniform = matchShare(samples, n, medianColour(samples, n), SEARCH_TOLERANCE) >= UNIFORM_SHARE;
+    if (uniform && open) open.end = u + 1;
+    else if (uniform) runs.push((open = { start: u, end: u + 1 }));
+    else open = undefined;
+  }
+  // A scratch or a speck of dust can split one Gap in two; stitch those back together.
+  const merged: Run[] = [];
+  for (const run of runs) {
+    const last = merged.at(-1);
+    if (last && run.start - last.end <= 2) last.end = run.end;
+    else merged.push({ ...run });
+  }
+  return merged;
+}
+
+/**
+ * Picks the Gaps that cut the long side into Frames closest to the 3:4 geometry,
+ * dropping uniform bands inside pictures and slivers of neighbouring Frames at the
+ * ends. Returns null when no choice of Gaps gives believable Frames.
+ */
+function chooseGaps(grid: Grid, runs: Run[]): Segment[] | null {
+  let best: { cost: number; segments: Segment[] } | null = null;
+  for (const scale of FRAME_SCALES) {
+    const found = bestSegmentation(runs, grid.long, FRAME_RATIO * grid.short * scale);
+    if (!found) continue;
+    const cost = found.cost + SCALE_COST * Math.abs(1 - scale);
+    if (!best || cost < best.cost) best = { cost, segments: found.segments };
+  }
+  // A single Frame in a Scan shaped like a Pair or a Strip means the Gaps were missed.
+  if (best && best.segments.length === 1) {
+    const only = best.segments[0] as Segment;
+    if (!only.before && !only.after) return null;
+  }
+  return best?.segments ?? null;
+}
+
+/**
+ * Dynamic programme over the runs: each chosen pair of neighbouring boundaries
+ * bounds either a Frame (costed by how far its length is from `frame`) or, at the
+ * ends only, a sliver to throw away.
+ */
+function bestSegmentation(
+  runs: Run[],
+  long: number,
+  frame: number,
+): { cost: number; segments: Segment[] } | null {
+  // Boundaries: the start of the Scan, every run, the end of the Scan.
+  const bounds: Run[] = [{ start: 0, end: 0 }, ...runs, { start: long, end: long }];
+  const last = bounds.length - 1;
+  // State per boundary and per "has at least one Frame so far".
+  const cost = [new Array<number>(bounds.length).fill(Infinity), new Array<number>(bounds.length).fill(Infinity)];
+  const from = [new Array<number>(bounds.length).fill(-1), new Array<number>(bounds.length).fill(-1)];
+  const wasFrame = [new Array<boolean>(bounds.length).fill(false), new Array<boolean>(bounds.length).fill(false)];
+  (cost[0] as number[])[0] = 0;
+
+  for (let j = 1; j <= last; j++) {
+    for (let i = 0; i < j; i++) {
+      const length = (bounds[j] as Run).start - (bounds[i] as Run).end;
+      if (length < 0) continue;
+      const isFrame = length >= frame * (1 - FRAME_SLACK) && length <= frame * (1 + FRAME_SLACK);
+      const isSliver = !isFrame && length < frame && (i === 0 || j === last) && !(i === 0 && j === last);
+      if (!isFrame && !isSliver) continue;
+      const step = isFrame
+        ? Math.abs(length - frame) / frame + ignoredRunsCost(bounds, i, j)
+        : (SLIVER_COST * length) / frame;
+      for (const had of [0, 1] as const) {
+        const before = (cost[had] as number[])[i] as number;
+        if (before === Infinity) continue;
+        const has = isFrame ? 1 : had;
+        if (before + step < ((cost[has] as number[])[j] as number)) {
+          (cost[has] as number[])[j] = before + step;
+          (from[has] as number[])[j] = i * 2 + had;
+          (wasFrame[has] as boolean[])[j] = isFrame;
+        }
+      }
+    }
+  }
+
+  const total = (cost[1] as number[])[last] as number;
+  if (total === Infinity) return null;
+  const segments: Segment[] = [];
+  let j = last;
+  let has = 1;
+  while (j > 0) {
+    const back = (from[has] as number[])[j] as number;
+    const i = Math.floor(back / 2);
+    if ((wasFrame[has] as boolean[])[j]) {
+      const segment: Segment = { start: (bounds[i] as Run).end, end: (bounds[j] as Run).start };
+      if (i > 0) segment.before = bounds[i] as Run;
+      if (j < last) segment.after = bounds[j] as Run;
+      segments.unshift(segment);
+    }
+    j = i;
+    has = back % 2;
+  }
+  return { cost: total, segments };
+}
+
+/**
+ * What it costs to leave the runs between boundaries `i` and `j` inside one Frame:
+ * a uniform band in the middle of a picture is common (a pole, a dark doorway), one
+ * hugging the Frame's edge is far more likely a Gap or Border that should be cut away.
+ */
+function ignoredRunsCost(bounds: Run[], i: number, j: number): number {
+  const start = (bounds[i] as Run).end;
+  const length = (bounds[j] as Run).start - start;
+  let cost = 0;
+  for (let k = i + 1; k < j; k++) {
+    const run = bounds[k] as Run;
+    const fromEdge = Math.min(run.start - start, start + length - run.end);
+    cost += IGNORED_RUN_COST * Math.max(0, 1 - (2 * fromEdge) / length);
+  }
+  return cost;
+}
+
+/** The whole long side, without any Border touching its ends. */
+function endSegment(grid: Grid, runs: Run[]): Segment {
+  const segment: Segment = { start: 0, end: grid.long };
+  const first = runs[0];
+  const last = runs.at(-1);
+  if (first && first.start === 0 && first.end < grid.long / 2) {
+    segment.start = first.end;
+    segment.before = first;
+  }
+  if (last && last.end === grid.long && last.start > grid.long / 2) {
+    segment.end = last.start;
+    segment.after = last;
+  }
+  return segment;
+}
+
+// ---------------------------------------------------------------------------
+// Trimming each Frame at full resolution
+
+/**
+ * Turns a Segment into the Frame's rectangle: finds each edge at full resolution,
+ * trims the Borders along the long edges, then steps `margin` pixels inward from
+ * every edge that was cut away from film.
+ */
+function trimSegment(view: View, grid: Grid, segment: Segment, margin: number): Rect {
+  const crossFrom = Math.floor(view.short * EDGE_SKIP);
+  const crossTo = Math.ceil(view.short * (1 - EDGE_SKIP));
+  const stride = grid.step;
+
+  let u0 = segment.start * stride;
+  let u1 = Math.min(view.long, segment.end * stride);
+  if (segment.before) {
+    const centre = runCentre(segment.before, stride, view.long);
+    u0 = findEdge(view, 'across', centre, Math.min(view.long - 1, (segment.start + 3) * stride), 1, crossFrom, crossTo, stride) + margin;
+  }
+  if (segment.after) {
+    const centre = runCentre(segment.after, stride, view.long);
+    u1 = findEdge(view, 'across', centre, Math.max(0, (segment.end - 3) * stride), -1, crossFrom, crossTo, stride) + 1 - margin;
+  }
+
+  // The Borders along the long edges, looked for from inside the Frame outwards.
+  const along0 = u0 + Math.floor((u1 - u0) * 0.05);
+  const along1 = u1 - Math.floor((u1 - u0) * 0.05);
+  let v0 = 0;
+  let v1 = view.short;
+  const top = findBorder(view, grid, segment, along0, along1, 1);
+  if (top !== null) v0 = top + margin;
+  const bottom = findBorder(view, grid, segment, along0, along1, -1);
+  if (bottom !== null) v1 = bottom + 1 - margin;
+
+  if (u1 - u0 < 4 || v1 - v0 < 4) {
+    // Nothing believable left; keep the untrimmed stretch rather than a sliver.
+    u0 = segment.start * stride;
+    u1 = Math.min(view.long, segment.end * stride);
+    v0 = 0;
+    v1 = view.short;
+  }
+  return view.landscape
+    ? { x: u0, y: v0, width: u1 - u0, height: v1 - v0 }
+    : { x: v0, y: u0, width: v1 - v0, height: u1 - u0 };
+}
+
+function runCentre(run: Run, stride: number, long: number): number {
+  return Math.min(long - 1, Math.floor(((run.start + run.end) / 2) * stride));
+}
+
+/**
+ * Walks from a line inside unexposed film (`from`) towards the picture until two
+ * lines in a row stop matching that film, and returns the first picture line.
+ * The film's colour and grain are read from the starting line itself.
+ */
+function findEdge(
+  view: View,
+  axis: 'across' | 'along',
+  from: number,
+  limit: number,
+  direction: 1 | -1,
+  crossFrom: number,
+  crossTo: number,
+  stride: number,
+): number {
+  const samples = new Uint8Array((Math.max(view.long, view.short) / stride + 2) * 3);
+  let n = fullLine(view, axis, from, crossFrom, crossTo, stride, samples);
+  const film = medianColour(samples, n);
+  const tolerance = toleranceFor(samples, n, film);
+  let misses = 0;
+  for (let p = from + direction; direction > 0 ? p <= limit : p >= limit; p += direction) {
+    n = fullLine(view, axis, p, crossFrom, crossTo, stride, samples);
+    if (matchShare(samples, n, film, tolerance) >= UNIFORM_SHARE) misses = 0;
+    else if (++misses === 2) return p - direction;
+  }
+  return limit;
+}
+
+/**
+ * Finds the Border along one long edge of a Frame (`side` 1 for the start of the
+ * short side, −1 for its end) and returns the first picture line, or null when
+ * the picture runs to the edge. The film colour comes from the Frame's Gaps when
+ * it has any, otherwise from the outermost line if that line is uniform.
+ */
+function findBorder(
+  view: View,
+  grid: Grid,
+  segment: Segment,
+  along0: number,
+  along1: number,
+  side: 1 | -1,
+): number | null {
+  const samples = new Uint8Array((grid.long + grid.short) * 3);
+  const gStart = Math.floor(along0 / grid.step);
+  const gEnd = Math.max(gStart + 1, Math.ceil(along1 / grid.step));
+  const reach = Math.floor(grid.short * BORDER_REACH);
+
+  let film: Colour;
+  let tolerance: number;
+  // A Gap between Frames is surely film; a band at the Scan's end may be a dark picture.
+  const interior = (run?: Run) => run && run.start > 0 && run.end < grid.long;
+  const reference = interior(segment.before)
+    ? segment.before
+    : interior(segment.after)
+      ? segment.after
+      : (segment.before ?? segment.after);
+  if (reference) {
+    const centre = Math.floor((reference.start + reference.end) / 2);
+    const from = Math.floor(grid.short * EDGE_SKIP);
+    const n = gridLine(grid, 'across', centre, from, Math.ceil(grid.short * (1 - EDGE_SKIP)), samples);
+    film = medianColour(samples, n);
+    tolerance = toleranceFor(samples, n, film);
+  } else {
+    const n = gridLine(grid, 'along', side > 0 ? 0 : grid.short - 1, gStart, gEnd, samples);
+    film = medianColour(samples, n);
+    if (matchShare(samples, n, film, SEARCH_TOLERANCE) < UNIFORM_SHARE) return null;
+    tolerance = toleranceFor(samples, n, film);
+  }
+
+  // From inside the picture outwards: the first line of film is where the Border starts.
+  let border = -1;
+  for (let k = reach; k >= 0; k--) {
+    const v = side > 0 ? k : grid.short - 1 - k;
+    const n = gridLine(grid, 'along', v, gStart, gEnd, samples);
+    if (matchShare(samples, n, film, tolerance) >= UNIFORM_SHARE) {
+      border = v;
+      break;
+    }
+  }
+  if (border < 0) return null;
+
+  const stride = grid.step;
+  const from = Math.min(view.short - 1, Math.floor((border + 0.5) * stride));
+  const limit = side > 0 ? Math.min(view.short - 1, (border + 3) * stride) : Math.max(0, (border - 2) * stride);
+  return findEdge(view, 'along', from, limit, side, along0, along1, stride);
+}
+
+// ---------------------------------------------------------------------------
+// Pixels, lines and colours
+
+function buildGrid(view: View): Grid {
+  const { scan, landscape } = view;
+  const step = Math.max(1, Math.ceil(view.long / ANALYSIS_CELLS));
+  const gx = Math.ceil(scan.width / step);
+  const gy = Math.ceil(scan.height / step);
+  const sums = new Float64Array(gx * gy * 3);
+  const counts = new Uint32Array(gx * gy);
+  const cellOfX = new Uint32Array(scan.width);
+  for (let x = 0; x < scan.width; x++) cellOfX[x] = Math.floor(x / step);
+
+  const data = scan.data;
+  for (let y = 0; y < scan.height; y++) {
+    const rowCell = Math.floor(y / step) * gx;
+    let i = y * scan.width * 4;
+    for (let x = 0; x < scan.width; x++, i += 4) {
+      const c = rowCell + (cellOfX[x] as number);
+      sums[c * 3]! += data[i] as number;
+      sums[c * 3 + 1]! += data[i + 1] as number;
+      sums[c * 3 + 2]! += data[i + 2] as number;
+      counts[c]! += 1;
+    }
+  }
+
+  const long = landscape ? gx : gy;
+  const short = landscape ? gy : gx;
+  const rgb = new Uint8Array(long * short * 3);
+  for (let cy = 0; cy < gy; cy++) {
+    for (let cx = 0; cx < gx; cx++) {
+      const c = cy * gx + cx;
+      const count = counts[c] as number;
+      const target = landscape ? cy * long + cx : cx * long + cy;
+      for (let k = 0; k < 3; k++) rgb[target * 3 + k] = Math.round((sums[c * 3 + k] as number) / count);
+    }
+  }
+  return { step, long, short, rgb };
+}
+
+/**
+ * Copies one line of grid cells into `out`: `across` the short side at long position
+ * `at`, or `along` the long side at short position `at`. Returns the sample count.
+ */
+function gridLine(grid: Grid, axis: 'across' | 'along', at: number, from: number, to: number, out: Uint8Array): number {
+  let n = 0;
+  for (let k = from; k < to; k++, n++) {
+    const cell = axis === 'across' ? k * grid.long + at : at * grid.long + k;
+    out[n * 3] = grid.rgb[cell * 3] as number;
+    out[n * 3 + 1] = grid.rgb[cell * 3 + 1] as number;
+    out[n * 3 + 2] = grid.rgb[cell * 3 + 2] as number;
+  }
+  return n;
+}
+
+/**
+ * Copies one full-resolution line of the Scan into `out` as samples, each the
+ * average of `stride` neighbouring pixels along the line (so the line keeps its
+ * one-pixel position). Returns the sample count.
+ */
+function fullLine(
+  view: View,
+  axis: 'across' | 'along',
+  at: number,
+  from: number,
+  to: number,
+  stride: number,
+  out: Uint8Array,
+): number {
+  const { scan, landscape } = view;
+  // `across`: u = at, walk v. `along`: v = at, walk u.
+  const walksX = (axis === 'across') !== landscape;
+  const fixed = at;
+  let n = 0;
+  for (let k = from; k < to; k += stride, n++) {
+    const end = Math.min(to, k + stride);
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let m = k; m < end; m++) {
+      const x = walksX ? m : fixed;
+      const y = walksX ? fixed : m;
+      const i = (y * scan.width + x) * 4;
+      r += scan.data[i] as number;
+      g += scan.data[i + 1] as number;
+      b += scan.data[i + 2] as number;
+    }
+    const count = end - k;
+    out[n * 3] = r / count;
+    out[n * 3 + 1] = g / count;
+    out[n * 3 + 2] = b / count;
+  }
+  return n;
+}
+
+const histogram = new Uint32Array(256 * 3);
+
+function medianColour(samples: Uint8Array, n: number): Colour {
+  histogram.fill(0);
+  for (let i = 0; i < n; i++) {
+    histogram[samples[i * 3] as number]! += 1;
+    histogram[256 + (samples[i * 3 + 1] as number)]! += 1;
+    histogram[512 + (samples[i * 3 + 2] as number)]! += 1;
+  }
+  const median = (offset: number) => {
+    let seen = 0;
+    for (let value = 0; value < 256; value++) {
+      seen += histogram[offset + value] as number;
+      if (seen * 2 >= n) return value;
+    }
+    return 255;
+  };
+  return [median(0), median(256), median(512)];
+}
+
+function distance(samples: Uint8Array, i: number, colour: Colour): number {
+  return Math.max(
+    Math.abs((samples[i * 3] as number) - colour[0]),
+    Math.abs((samples[i * 3 + 1] as number) - colour[1]),
+    Math.abs((samples[i * 3 + 2] as number) - colour[2]),
+  );
+}
+
+function matchShare(samples: Uint8Array, n: number, colour: Colour, tolerance: number): number {
+  if (n === 0) return 0;
+  let matches = 0;
+  for (let i = 0; i < n; i++) if (distance(samples, i, colour) <= tolerance) matches++;
+  return matches / n;
+}
+
+/** A colour distance that covers the grain of a line of film: twice its 90th percentile, bounded. */
+function toleranceFor(samples: Uint8Array, n: number, colour: Colour): number {
+  const distances = histogram.subarray(0, 256);
+  distances.fill(0);
+  for (let i = 0; i < n; i++) distances[distance(samples, i, colour)]! += 1;
+  let seen = 0;
+  let p90 = 255;
+  for (let d = 0; d < 256; d++) {
+    seen += distances[d] as number;
+    if (seen >= n * 0.9) {
+      p90 = d;
+      break;
+    }
+  }
+  return Math.min(MAX_TOLERANCE, Math.max(MIN_TOLERANCE, 2 * p90 + 4));
 }
