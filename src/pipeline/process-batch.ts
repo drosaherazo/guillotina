@@ -1,26 +1,47 @@
 import type { BatchProgress, BatchResult } from '../core/types';
+import type { WorkerMessage, WorkerRequest } from './worker';
 
 /**
  * Turns a Batch (images and zips the user dropped) into a Bundle.
  * Everything happens on this device: no file is ever sent anywhere (docs/adr/0001).
  *
- * PLACEHOLDER: pretends to work and returns an empty Bundle. The `pipeline` branch
- * replaces it with a Web Worker that unzips, decodes, calls `detectFrames`, crops,
- * names each Frame by its Side and zips the result.
+ * The work runs in a Web Worker, so the page stays responsive, one Scan at a time,
+ * so big Batches fit in a phone's memory. `onProgress` is called once the Scans are
+ * counted and again after each one. Rejects only if the worker itself breaks; files
+ * that cannot be processed come back in `skipped`.
  */
-export async function processBatch(
+export function processBatch(
   files: readonly File[],
   onProgress: (progress: BatchProgress) => void,
 ): Promise<BatchResult> {
-  const total = files.length;
-  for (let done = 0; done <= total; done++) {
-    onProgress({ done, total });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  return {
-    bundle: new Blob([], { type: 'application/zip' }),
-    frameCount: 0,
-    scanCount: total,
-    skipped: [],
-  };
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    const fail = (message: string) => {
+      worker.terminate();
+      reject(new Error(message));
+    };
+
+    worker.onmessage = ({ data }: MessageEvent<WorkerMessage>) => {
+      switch (data.kind) {
+        case 'progress':
+          onProgress(data.progress);
+          break;
+        case 'done':
+          worker.terminate();
+          resolve(data.result);
+          break;
+        case 'failed':
+          fail(data.message);
+          break;
+      }
+    };
+    worker.onerror = (event) => {
+      event.preventDefault();
+      fail(event.message || 'The worker stopped');
+    };
+    worker.onmessageerror = () => fail('The worker sent an unreadable message');
+
+    const request: WorkerRequest = { files: [...files] };
+    worker.postMessage(request);
+  });
 }

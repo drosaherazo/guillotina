@@ -53,7 +53,9 @@ export interface BatchProgress {
 export interface BatchResult {
   /** The Bundle: a zip with every Frame. */
   bundle: Blob;
+  /** Frames in the Bundle. */
   frameCount: number;
+  /** Scans that yielded Frames; Skipped files are not counted. */
   scanCount: number;
   skipped: SkippedFile[];
 }
