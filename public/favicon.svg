@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#2b1f18"/>
-  <g fill="#f3ece0">
-    <rect x="4" y="3" width="4" height="2.5" rx="1"/><rect x="11" y="3" width="4" height="2.5" rx="1"/>
-    <rect x="18" y="3" width="4" height="2.5" rx="1"/><rect x="25" y="3" width="4" height="2.5" rx="1"/>
-    <rect x="4" y="26.5" width="4" height="2.5" rx="1"/><rect x="11" y="26.5" width="4" height="2.5" rx="1"/>
-    <rect x="18" y="26.5" width="4" height="2.5" rx="1"/><rect x="25" y="26.5" width="4" height="2.5" rx="1"/>
+  <!-- A Pair on a strip of film, in the brand palette (docs/brand.md): ink film, pink A, sky B, a lime cut. -->
+  <rect width="32" height="32" rx="7" fill="#0e0a1a"/>
+  <g fill="#b3a6ff">
+    <circle cx="6" cy="4.25" r="1.4"/><circle cx="12.67" cy="4.25" r="1.4"/><circle cx="19.33" cy="4.25" r="1.4"/><circle cx="26" cy="4.25" r="1.4"/>
+    <circle cx="6" cy="27.75" r="1.4"/><circle cx="12.67" cy="27.75" r="1.4"/><circle cx="19.33" cy="27.75" r="1.4"/><circle cx="26" cy="27.75" r="1.4"/>
   </g>
-  <rect x="4" y="8" width="10.5" height="16" rx="1.5" fill="none" stroke="#dcc8b1" stroke-width="1.5"/>
-  <rect x="17.5" y="8" width="10.5" height="16" rx="1.5" fill="none" stroke="#dcc8b1" stroke-width="1.5"/>
-  <path d="M16 6.5v19" stroke="#ff9d85" stroke-width="1.5" stroke-dasharray="2 1.5"/>
+  <rect x="4" y="8" width="10.5" height="16" rx="2" fill="#ff9fe0"/>
+  <rect x="17.5" y="8" width="10.5" height="16" rx="2" fill="#92d5ff"/>
+  <path d="M16 6.5v19" stroke="#c8f56a" stroke-width="1.75" stroke-dasharray="2.25 1.5"/>
 </svg>

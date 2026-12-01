@@ -34,7 +34,7 @@ const ui = {
   skipped: element<HTMLDivElement>('skipped'),
   skippedList: element<HTMLUListElement>('skipped-list'),
   announcer: element<HTMLParagraphElement>('announcer'),
-  languageButtons: [...document.querySelectorAll<HTMLButtonElement>('[data-language]')],
+  languageSelect: element<HTMLSelectElement>('language'),
   description: document.querySelector<HTMLMetaElement>('meta[name="description"]'),
 };
 
@@ -80,9 +80,7 @@ function render(): void {
     const key = node.dataset.i18n ?? '';
     if (isTextKey(key)) node.textContent = messages[key];
   }
-  for (const button of ui.languageButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.language === language));
-  }
+  ui.languageSelect.value = language;
   if (dragDepth > 0) ui.dropHint.textContent = messages.dropActive;
 
   ui.darkroom.hidden = phase.name !== 'working' && phase.name !== 'failed';
@@ -197,11 +195,9 @@ window.addEventListener('drop', (event) => {
   void cut([...(event.dataTransfer?.files ?? [])]);
 });
 
-for (const button of ui.languageButtons) {
-  button.addEventListener('click', () => {
-    const next = button.dataset.language;
-    if (isLanguage(next)) setLanguage(next);
-  });
-}
+ui.languageSelect.addEventListener('change', () => {
+  const next = ui.languageSelect.value;
+  if (isLanguage(next)) setLanguage(next);
+});
 
 render();

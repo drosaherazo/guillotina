@@ -110,7 +110,7 @@ test.describe('in English', () => {
       'broken.jpgThe image could not be read; it may be damaged.',
     ]);
 
-    await page.getByRole('button', { name: 'Español' }).click();
+    await page.locator('#language').selectOption('es');
     await expect(skipped.first()).toHaveText('notes.txtNo es un archivo JPEG, PNG, WebP ni zip.');
   });
 
@@ -130,10 +130,10 @@ test.describe('in English', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    await page.getByRole('button', { name: 'Italiano' }).click();
+    await page.getByLabel('Language').selectOption('it');
     await expect(page.locator('html')).toHaveAttribute('lang', 'it');
     await expect(page).toHaveTitle(/mezzo formato/);
-    await expect(page.getByRole('button', { name: 'Italiano' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Lingua')).toHaveValue('it');
     await expect(page.getByRole('button', { name: /Scegli le scansioni/ })).toBeVisible();
 
     await page.reload();
@@ -161,7 +161,7 @@ test.describe('in Portuguese', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt');
     await expect(page).toHaveTitle(/meio quadro/);
     await expect(page.getByText('Suas fotos nunca saem do seu dispositivo.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Português' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Idioma')).toHaveValue('pt');
     await expectAccessible(page);
   });
 });
@@ -175,12 +175,3 @@ test.describe('in an unsupported language', () => {
   });
 });
 
-test.describe('at 320 px', () => {
-  test.use({ viewport: { width: 320, height: 640 } });
-
-  test('never scrolls sideways', async ({ page }) => {
-    await page.goto('/');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-  });
-});

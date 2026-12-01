@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
       content="Cut half-frame film scans into single frames, side A, side B and on. Your photos never leave your device."
@@ -11,112 +11,130 @@
     <meta name="color-scheme" content="light dark" />
     <title>Guillotina · cut half-frame scans into single frames</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/ui/styles.css" />
   </head>
   <body>
-    <div class="edge edge--top" aria-hidden="true">
+    <div class="edge" aria-hidden="true">
       <span>GUILLOTINA 400</span><span>▸ 1A</span><span>18×24</span><span>▸ 2A</span><span>HALF-FRAME</span><span>▸ 3A</span>
     </div>
 
-    <header class="masthead">
-      <div class="languages" role="group" aria-labelledby="language-label">
-        <span id="language-label" class="visually-hidden" data-i18n="languageLabel">Language</span>
-        <button type="button" class="languages__option" data-language="es" lang="es" aria-pressed="false">Español</button>
-        <button type="button" class="languages__option" data-language="en" lang="en" aria-pressed="true">English</button>
-        <button type="button" class="languages__option" data-language="it" lang="it" aria-pressed="false">Italiano</button>
-        <button type="button" class="languages__option" data-language="pt" lang="pt" aria-pressed="false">Português</button>
-      </div>
-    </header>
-
-    <main class="sleeve">
-      <section class="hero" aria-labelledby="title">
-        <p class="hero__kicker" aria-hidden="true">18×24 · A/B</p>
-        <h1 id="title" class="hero__title">Guillotina</h1>
-        <p class="hero__tagline" data-i18n="tagline">
-          Cut your half-frame film scans into single frames: side A, side B, and on through the roll.
-        </p>
-        <p class="promise">
-          <svg class="promise__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
-            <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    <div class="shell">
+      <header class="masthead">
+        <div class="language">
+          <label for="language" class="visually-hidden" data-i18n="languageLabel">Language</label>
+          <svg class="language__icon language__icon--globe" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z" />
           </svg>
-          <span>
-            <strong class="promise__lead" data-i18n="promise">Your photos never leave your device.</strong>
-            <span data-i18n="promiseDetail">Everything happens here, in this browser tab. Nothing is uploaded, ever.</span>
-          </span>
-        </p>
-      </section>
-
-      <section class="load" aria-labelledby="drop-label">
-        <button id="drop" type="button" class="strip">
-          <span class="strip__frames" aria-hidden="true">
-            <span class="strip__frame">A</span>
-            <span class="strip__cut"></span>
-            <span class="strip__frame">B</span>
-          </span>
-          <span class="strip__text">
-            <span id="drop-label" class="strip__label" data-i18n="dropLabel">Choose scans or a zip</span>
-            <span id="drop-hint" class="strip__hint" data-i18n="dropHint">or drop them here</span>
-            <span class="strip__formats" data-i18n="dropFormats">JPEG · PNG · WebP · ZIP</span>
-          </span>
-        </button>
-        <input
-          id="files"
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp,.zip,application/zip"
-          hidden
-        />
-      </section>
-
-      <section id="darkroom" class="panel" aria-labelledby="darkroom-heading" hidden>
-        <h2 id="darkroom-heading" class="panel__heading" data-i18n="workingHeading">In the darkroom</h2>
-        <progress id="progress" class="reel" aria-labelledby="darkroom-heading" max="1" value="0"></progress>
-        <p id="progress-text" class="panel__count"></p>
-      </section>
-
-      <section id="prints" class="panel panel--prints" aria-labelledby="prints-heading" hidden>
-        <h2 id="prints-heading" class="panel__heading" data-i18n="resultHeading">Your prints are dry</h2>
-        <p id="summary" class="panel__summary"></p>
-        <a id="download" class="button" download="guillotina.zip">
-          <svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />
+          <select id="language" class="language__select">
+            <option value="es" lang="es">Español</option>
+            <option value="en" lang="en">English</option>
+            <option value="it" lang="it">Italiano</option>
+            <option value="pt" lang="pt">Português</option>
+          </select>
+          <svg class="language__icon language__icon--chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="m7 10 5 5 5-5" />
           </svg>
-          <span data-i18n="download">Download Bundle</span>
-        </a>
-        <p class="panel__hint" data-i18n="downloadHint">A zip with every frame, each named after its side: _A, _B, _C…</p>
-        <div id="skipped" class="skipped" hidden>
-          <h3 class="skipped__heading" data-i18n="skippedHeading">Skipped files</h3>
-          <ul id="skipped-list" class="skipped__list"></ul>
         </div>
-      </section>
+      </header>
 
-      <section class="tracklist" aria-labelledby="tracklist-heading">
-        <h2 id="tracklist-heading" class="tracklist__heading" data-i18n="tracklistHeading">Tracklist</h2>
-        <ol class="tracklist__tracks">
-          <li class="track">
-            <span class="track__side" aria-hidden="true">A1</span>
-            <span class="track__title" data-i18n="track1Title">Load</span>
-            <span class="track__text" data-i18n="track1Text">Loose scans or zips of scans, as many as you like.</span>
-          </li>
-          <li class="track">
-            <span class="track__side" aria-hidden="true">A2</span>
-            <span class="track__title" data-i18n="track2Title">Cut</span>
-            <span class="track__text" data-i18n="track2Text">
-              The gaps and borders are found and every frame is trimmed clean. Nothing is ever rotated.
+      <main class="bento">
+        <section class="card hero" aria-labelledby="title">
+          <p class="hero__kicker" aria-hidden="true">18×24 · A/B</p>
+          <h1 id="title" class="hero__title">Guillotina</h1>
+          <p class="hero__tagline" data-i18n="tagline">
+            Cut your half-frame film scans into single frames: side A, side B, and on through the roll.
+          </p>
+        </section>
+
+        <section class="card load" aria-labelledby="drop-label">
+          <p class="load__step"><span class="side" aria-hidden="true">A1</span> <span data-i18n="track1Title">Load</span></p>
+          <button id="drop" type="button" class="drop">
+            <span class="drop__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M5 12h14" /></svg>
             </span>
-          </li>
-          <li class="track">
-            <span class="track__side" aria-hidden="true">B1</span>
-            <span class="track__title" data-i18n="track3Title">Take</span>
-            <span class="track__text" data-i18n="track3Text">
-              One zip back, your folders kept, each frame named after its side: _A, _B, _C…
+            <span class="drop__button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M4 7.5h4l1.5-2h5l1.5 2h4v11H4z" />
+                <circle cx="12" cy="13" r="3.25" />
+              </svg>
+              <span id="drop-label" data-i18n="dropLabel">Choose scans or a zip</span>
             </span>
-          </li>
-        </ol>
-      </section>
-    </main>
+            <span id="drop-hint" class="drop__hint" data-i18n="dropHint">or drop them here</span>
+            <span class="drop__formats" data-i18n="dropFormats">JPEG · PNG · WebP · ZIP</span>
+          </button>
+          <input
+            id="files"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,.zip,application/zip"
+            hidden
+          />
+          <p class="promise">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+              <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+            </svg>
+            <span>
+              <strong class="promise__lead" data-i18n="promise">Your photos never leave your device.</strong>
+              <span data-i18n="promiseDetail">Everything happens here, in this browser tab. Nothing is uploaded, ever.</span>
+            </span>
+          </p>
+        </section>
+
+        <section id="darkroom" class="card panel panel--darkroom" aria-labelledby="darkroom-heading" hidden>
+          <h2 id="darkroom-heading" class="panel__heading" data-i18n="workingHeading">In the darkroom</h2>
+          <progress id="progress" class="reel" aria-labelledby="darkroom-heading" max="1" value="0"></progress>
+          <p id="progress-text" class="panel__count"></p>
+        </section>
+
+        <section id="prints" class="card panel panel--prints" aria-labelledby="prints-heading" hidden>
+          <h2 id="prints-heading" class="panel__heading" data-i18n="resultHeading">Your prints are dry</h2>
+          <div class="prints">
+            <div class="prints__main">
+              <p id="summary" class="panel__summary"></p>
+              <a id="download" class="button" download="guillotina.zip">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" />
+                </svg>
+                <span data-i18n="download">Download Bundle</span>
+              </a>
+              <p class="panel__hint" data-i18n="downloadHint">A zip with every frame, each named after its side: _A, _B, _C…</p>
+            </div>
+            <div id="skipped" class="skipped" hidden>
+              <h3 class="skipped__heading" data-i18n="skippedHeading">Skipped files</h3>
+              <ul id="skipped-list" class="skipped__list"></ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="tracklist" aria-labelledby="tracklist-heading">
+          <h2 id="tracklist-heading" class="tracklist__heading" data-i18n="tracklistHeading">Tracklist</h2>
+          <ol class="tracks">
+            <li class="card track">
+              <span class="side" aria-hidden="true">A1</span>
+              <h3 class="track__title" data-i18n="track1Title">Load</h3>
+              <p class="track__text" data-i18n="track1Text">Loose scans or zips of scans, as many as you like.</p>
+            </li>
+            <li class="card track">
+              <span class="side" aria-hidden="true">A2</span>
+              <h3 class="track__title" data-i18n="track2Title">Cut</h3>
+              <p class="track__text" data-i18n="track2Text">
+                The gaps and borders are found and every frame is trimmed clean. Nothing is ever rotated.
+              </p>
+            </li>
+            <li class="card track">
+              <span class="side" aria-hidden="true">B1</span>
+              <h3 class="track__title" data-i18n="track3Title">Take</h3>
+              <p class="track__text" data-i18n="track3Text">
+                One zip back, your folders kept, each frame named after its side: _A, _B, _C…
+              </p>
+            </li>
+          </ol>
+        </section>
+      </main>
+    </div>
 
     <footer class="colophon">
       <p>
@@ -125,7 +143,7 @@
       </p>
     </footer>
 
-    <div class="edge edge--bottom" aria-hidden="true">
+    <div class="edge" aria-hidden="true">
       <span>▸ 4A</span><span>GUILLOTINA 400</span><span>▸ 5A</span><span>18×24</span><span>▸ 6A</span><span>SAFETY FILM</span>
     </div>
 

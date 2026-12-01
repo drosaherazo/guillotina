@@ -1,88 +1,85 @@
 /*
- * Guillotina: a contact sheet by day, a darkroom under the safelight by night.
- * Every text colour pair meets 7:1 (WCAG AAA); borders and focus rings meet 3:1.
+ * Guillotina: neobrutalist cards on a violet ground. The rules behind every value
+ * here are in docs/brand.md; read it before changing a colour, a font or a shape.
+ *
+ * Every colour is a token in the block below and nowhere else (a unit test enforces
+ * it). Every text pair meets 7:1 (WCAG AAA); borders and focus rings meet 3:1.
  */
 
 @font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-latin-full-normal.woff2') format('woff2');
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin-wdth-normal.woff2') format('woff2');
   font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Fraunces';
-  src: url('/fonts/fraunces-latin-full-italic.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: italic;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'IBM Plex Mono';
-  src: url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
-  font-weight: 500;
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
+/* tokens:start */
 :root {
   color-scheme: light;
 
-  /* Contact sheet: warm fibre paper, sepia ink, a red grease-pencil mark. */
-  --paper: #f3ece0;
-  --paper-raised: #fbf6ee;
-  --ink: #1c1511;
-  --ink-soft: #46392f;
-  --accent: #8a1c12;
-  --accent-strong: #6a130b;
-  --on-accent: #fbf4ea;
-  --rule: #7a6857;
-  --film: #2b1f18;
-  --film-frame: #3b2b21;
-  --on-film: #f6eadb;
-  --on-film-soft: #dcc8b1;
-  --edge-print: #ffb27a;
-  --cut: #ff9d85;
-  --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='12'%3E%3Crect x='5' y='2' width='12' height='8' rx='2.5' fill='%23f3ece0'/%3E%3C/svg%3E");
+  /* Page ground: the only colours the dark mode changes. */
+  --ground: #b3a6ff;
+  --on-ground: #0e0a1a;
+  --focus: #0e0a1a;
+  --control-edge: #0e0a1a;
+  --sprocket: #b3a6ff;
 
-  --font-serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-
-  --radius: 6px;
-  --gutter: clamp(1rem, 4vw, 2rem);
-  --measure: 46rem;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Ink and card fills: identical in both modes. Card text is always --ink. */
+  --ink: #0e0a1a;
+  --on-ink: #fff7ea;
+  --on-ink-accent: #c8f56a;
+  --cream: #fff7ea;
+  --orange: #ff8f45;
+  --lime: #c8f56a;
+  --pink: #ff9fe0;
+  --sky: #92d5ff;
+  --butter: #ffe382;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-
-    /* Darkroom: near-black walls, prints read under an amber-red safelight. */
-    --paper: #110c0a;
-    --paper-raised: #1b1411;
-    --ink: #f2e7d8;
-    --ink-soft: #cbb9a5;
-    --accent: #ff8f78;
-    --accent-strong: #ffb3a3;
-    --on-accent: #160d0a;
-    --rule: #8d7765;
-    --film: #2a1d17;
-    --film-frame: #3a2920;
-    --on-film: #f6eadb;
-    --on-film-soft: #dcc8b1;
-    --holes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='12'%3E%3Crect x='5' y='2' width='12' height='8' rx='2.5' fill='%23110c0a'/%3E%3C/svg%3E");
+    --ground: #1b1236;
+    --on-ground: #f4f0ff;
+    --focus: #ffffff;
+    --control-edge: #c8f56a;
+    --sprocket: #6b5bc4;
   }
+}
+/* tokens:end */
+
+:root {
+  --font-display: 'Archivo', 'Arial Black', system-ui, sans-serif;
+  --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --wide: 125%;
+
+  --line: 3px;
+  --radius-card: 1.75rem;
+  --radius-inner: 1rem;
+  --shadow: 0.3rem 0.3rem 0;
+  --gap: clamp(0.875rem, 2.5vw, 1.25rem);
+  --pad-card: clamp(1.25rem, 4vw, 2rem);
+  --gutter-start: max(1rem, env(safe-area-inset-left, 0px));
+  --gutter-end: max(1rem, env(safe-area-inset-right, 0px));
 }
 
 *,
@@ -101,17 +98,22 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-serif);
+  background: var(--ground);
+  color: var(--on-ground);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
-  font-optical-sizing: auto;
-  line-height: 1.6;
+  line-height: 1.5;
   overflow-x: hidden;
 }
 
 [hidden] {
   display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 .visually-hidden {
@@ -127,31 +129,44 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
 }
 
-/* ── Film edges: the page is a length of film, printed along its rebate ── */
+.icon {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Film edges: a black rebate with sprocket holes ── */
 
 .edge {
-  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 2rem;
   overflow: hidden;
   white-space: nowrap;
-  padding: 1.35rem var(--gutter);
-  background-color: var(--film);
-  background-image: var(--holes), var(--holes);
+  padding-block: 1.3rem;
+  padding-inline: var(--gutter-start) var(--gutter-end);
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(circle, var(--sprocket) 0 3.5px, transparent 4px),
+    radial-gradient(circle, var(--sprocket) 0 3.5px, transparent 4px);
   background-size: 22px 12px;
   background-repeat: repeat-x;
   background-position:
-    0.25rem 0.25rem,
-    0.25rem calc(100% - 0.25rem);
-  color: var(--edge-print);
+    0 2px,
+    0 calc(100% - 2px);
+  color: var(--on-ink-accent);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.14em;
   line-height: 1;
   user-select: none;
@@ -167,380 +182,449 @@ body {
   }
 }
 
-/* ── Masthead: the language switcher ── */
+/* ── Shell and masthead ── */
+
+.shell {
+  flex: 1;
+  width: 100%;
+  max-width: calc(78rem + var(--gutter-start) + var(--gutter-end));
+  margin: 0 auto;
+  padding-block: 1rem 2.5rem;
+  padding-inline: var(--gutter-start) var(--gutter-end);
+}
 
 .masthead {
   display: flex;
   justify-content: flex-end;
-  padding: 0.75rem var(--gutter) 0;
+  margin-block-end: var(--gap);
 }
 
-.languages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+/* One native select at every width: the phone opens its own picker. */
+.language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
-.languages__option {
+.language__select {
+  appearance: none;
   min-height: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0 0.7rem;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--ink-soft);
-  font: inherit;
+  padding-inline: 2.6rem;
+  /* On the dark ground an ink pill would vanish: its edge turns lime there. */
+  border: var(--line) solid var(--control-edge);
+  border-radius: 999px;
+  background-color: var(--ink);
+  color: var(--on-ink);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  font-size: 1rem;
+  font-weight: 700;
   cursor: pointer;
+  box-shadow: 0.25rem 0.25rem 0 var(--on-ink-accent);
 }
 
-.languages__option:hover {
+.language__select option {
+  background-color: var(--cream);
   color: var(--ink);
-  text-decoration-color: var(--rule);
 }
 
-.languages__option[aria-pressed='true'] {
-  color: var(--accent);
-  font-weight: 500;
-  text-decoration-color: currentColor;
+.language__icon {
+  position: absolute;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: var(--on-ink-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
-/* Four names barely fit at 320 px: spread them across the row instead of wrapping one alone. */
-@media (max-width: 39.99rem) {
-  .languages {
-    flex: 1;
-    justify-content: space-between;
-    gap: 0;
+.language__icon--globe {
+  left: 0.85rem;
+}
+
+.language__icon--chevron {
+  right: 0.85rem;
+}
+
+/* ── The bento: one column on phones, a grid from 64rem ── */
+
+.bento {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.card {
+  /* Cards are always light: focus rings inside them stay ink in both modes. */
+  --focus: var(--ink);
+  min-width: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-card);
+  color: var(--ink);
+  container-type: inline-size;
+}
+
+@media (min-width: 64rem) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
   }
 
-  .languages__option {
-    padding: 0 0.125rem;
+  .bento > .hero {
+    grid-column: span 7;
+    align-content: center;
+  }
+
+  .load {
+    grid-column: span 5;
+  }
+
+  .panel,
+  .tracklist {
+    grid-column: 1 / -1;
   }
 }
 
-/* ── The sleeve: everything readable sits in one calm column ── */
-
-.sleeve {
-  flex: 1;
-  width: 100%;
-  max-width: calc(var(--measure) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 1rem var(--gutter) 3rem;
+/* Small "side" badge, as on a record: A1, A2, B1. */
+.side {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink-accent);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
 }
+
+/* ── Hero ── */
 
 .hero {
-  padding-block: clamp(1rem, 5vw, 3rem) 2rem;
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  background: var(--orange);
 }
 
 .hero__kicker {
+  justify-self: start;
   margin: 0;
-  color: var(--ink-soft);
+  padding: 0.35rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--butter);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
-  letter-spacing: 0.2em;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
 }
 
 .hero__title {
-  margin: 0.25rem 0 0;
-  font-size: clamp(3.25rem, 15vw, 7.5rem);
-  font-style: italic;
-  font-weight: 560;
-  font-variation-settings:
-    'SOFT' 100,
-    'WONK' 1;
-  letter-spacing: -0.025em;
+  margin: 0;
+  font-family: var(--font-display);
+  /* Archivo at 125% width is wide: 11cqi keeps the ten letters inside the card at 320 px. */
+  font-size: clamp(1.5rem, 11cqi, 6.5rem);
+  font-stretch: var(--wide);
+  font-weight: 900;
   line-height: 0.95;
-}
-
-.hero__title::after {
-  /* A grease-pencil cut mark under the name. */
-  content: '';
-  display: block;
-  width: 5.5rem;
-  height: 0.3rem;
-  margin-top: 1.25rem;
-  border-radius: 1px;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 0.9rem, transparent 0.9rem 1.3rem);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .hero__tagline {
   max-width: 34rem;
-  margin: 1.25rem 0 0;
-  font-size: clamp(1.1875rem, 3.2vw, 1.4375rem);
-  line-height: 1.45;
+  margin: 0;
+  font-size: clamp(1.125rem, 3.4cqi, 1.375rem);
+  font-weight: 500;
+  line-height: 1.4;
   text-wrap: pretty;
+}
+
+/* ── Load: the one place to act ── */
+
+.load {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--lime);
+}
+
+.load__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-stretch: var(--wide);
+  font-weight: 800;
+}
+
+.drop {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 14rem;
+  padding: 1.75rem 1rem;
+  border: var(--line) dashed var(--ink);
+  border-radius: var(--radius-inner);
+  background: var(--cream);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.drop:focus-visible {
+  outline-offset: 5px;
+}
+
+.drop__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+.drop__icon svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.75;
+  stroke-linecap: round;
+}
+
+.drop__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.6rem 1.35rem 0.6rem 1.05rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: start;
+  box-shadow: var(--shadow) var(--ink);
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out;
+}
+
+/* Dropping files is a pointer thing: on touch screens the hint would be a lie. */
+.drop__hint {
+  display: none;
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drop__hint {
+    display: block;
+  }
+}
+
+.drop__formats {
+  margin-top: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+/* The narrowest phones: a little less padding so the button label keeps to one line. */
+@container (max-width: 18rem) {
+  .drop {
+    padding-inline: 0.75rem;
+  }
+
+  .drop__button {
+    padding-inline: 0.85rem 1rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.is-dragging .drop {
+  border-style: solid;
+  background: var(--butter);
+}
+
+.is-dragging .drop__hint {
+  display: block;
+  font-weight: 700;
 }
 
 .promise {
   display: flex;
-  gap: 0.875rem;
+  gap: 0.75rem;
   align-items: flex-start;
-  max-width: 34rem;
-  margin: 1.75rem 0 0;
-  padding: 0.875rem 1rem;
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  color: var(--ink-soft);
-  font-size: 1rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0;
+  font-size: 0.9375rem;
 }
 
-.promise__icon {
-  flex: none;
+.promise .icon {
   width: 1.5rem;
   height: 1.5rem;
-  margin-top: 0.1rem;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.75;
-  stroke-linecap: round;
+  margin-top: 0.05rem;
+  stroke-width: 2;
 }
 
 .promise__lead {
   display: block;
-  color: var(--ink);
-  font-weight: 650;
-}
-
-/* ── The drop zone: a strip of film holding one Pair, ready for the blade ── */
-
-.load {
-  margin-block: 1rem 2.5rem;
-}
-
-.strip {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.25rem 1.75rem;
-  align-items: center;
-  width: 100%;
-  min-height: 12rem;
-  padding: 2.25rem clamp(1rem, 4vw, 2rem);
-  border: 0;
-  border-radius: var(--radius);
-  background-color: var(--film);
-  background-image: var(--holes), var(--holes);
-  background-size: 22px 12px;
-  background-repeat: repeat-x;
-  background-position:
-    0.5rem 0.5rem,
-    0.5rem calc(100% - 0.5rem);
-  color: var(--on-film);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  /* In the darkroom the film is nearly as dark as the walls; the outline keeps its edge visible. */
-  box-shadow: 0 0 0 1px var(--rule);
-}
-
-.strip[aria-disabled='true'] {
-  cursor: progress;
-}
-
-.strip:focus-visible {
-  outline-offset: 5px;
-}
-
-.is-dragging .strip {
-  outline: 3px dashed var(--accent);
-  outline-offset: 5px;
-}
-
-.strip__frames {
-  display: flex;
-  flex: none;
-  align-items: stretch;
-  height: 6.5rem;
-}
-
-.strip__frame {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-start;
-  width: 4.875rem; /* 18 × 24: a half frame stands upright in the strip */
-  padding: 0.35rem 0.45rem;
-  border: 1px solid var(--on-film-soft);
-  border-radius: 3px;
-  background: linear-gradient(160deg, var(--film-frame), var(--film));
-  color: var(--on-film-soft);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1;
-}
-
-.strip__cut {
-  position: relative;
-  width: 1.25rem;
-}
-
-.strip__cut::before {
-  content: '';
-  position: absolute;
-  inset: -0.85rem auto -0.85rem 50%;
-  width: 0;
-  border-left: 2px dashed var(--cut);
-  transform: translateX(-50%);
-}
-
-.strip__text {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.strip__label {
-  font-size: clamp(1.375rem, 4vw, 1.75rem);
-  font-weight: 620;
-  line-height: 1.2;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-}
-
-.strip:hover .strip__label {
-  text-decoration-color: currentColor;
-}
-
-.strip__hint {
-  color: var(--on-film-soft);
-  font-style: italic;
-}
-
-.is-dragging .strip__hint {
-  color: var(--on-film);
-  font-style: normal;
-  font-weight: 620;
-}
-
-.strip__formats {
-  margin-top: 0.5rem;
-  color: var(--on-film-soft);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  font-weight: 700;
 }
 
 /* ── Darkroom and prints ── */
 
 .panel {
-  margin-block: 0 2.5rem;
-  padding: 1.5rem clamp(1rem, 4vw, 1.75rem) 1.75rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
+  display: grid;
+  gap: 1rem;
+  padding: var(--pad-card);
+}
+
+.panel--darkroom {
+  background: var(--sky);
+}
+
+.panel--prints {
+  background: var(--pink);
 }
 
 .panel__heading {
-  margin: 0 0 1rem;
-  font-size: 1.5rem;
-  font-style: italic;
-  font-weight: 560;
-  line-height: 1.25;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 5cqi, 2rem);
+  font-stretch: var(--wide);
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .reel {
   display: block;
   width: 100%;
-  height: 1.25rem;
-  border: 2px solid var(--ink);
-  border-radius: 3px;
-  background: var(--paper);
-  color: var(--accent);
+  height: 1.75rem;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--orange);
   appearance: none;
   overflow: hidden;
 }
 
 .reel::-webkit-progress-bar {
-  background: var(--paper);
+  background: var(--cream);
 }
 
 .reel::-webkit-progress-value {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 1.1rem, var(--accent-strong) 1.1rem 1.25rem);
-  transition: inline-size 0.3s var(--ease-out);
+  background: repeating-linear-gradient(90deg, var(--orange) 0 1.1rem, var(--butter) 1.1rem 1.4rem);
+  border-right: var(--line) solid var(--ink);
 }
 
 .reel::-moz-progress-bar {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 1.1rem, var(--accent-strong) 1.1rem 1.25rem);
+  background: repeating-linear-gradient(90deg, var(--orange) 0 1.1rem, var(--butter) 1.1rem 1.4rem);
 }
 
 .panel__count {
-  margin: 0.75rem 0 0;
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 1.125rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
+.prints {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.prints__main {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+@container (min-width: 44rem) {
+  .prints {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    align-items: start;
+  }
+}
+
 .panel__summary {
-  margin: 0 0 1.25rem;
+  margin: 0;
   font-size: 1.1875rem;
+  font-weight: 500;
 }
 
 .button {
+  justify-self: start;
   display: inline-flex;
   gap: 0.6rem;
   align-items: center;
-  min-height: 3rem;
-  padding: 0.7rem 1.4rem 0.7rem 1.1rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem 0 1.15rem;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--ink);
+  color: var(--on-ink);
   font-size: 1.125rem;
-  font-weight: 620;
+  font-weight: 700;
   line-height: 1.2;
   text-decoration: none;
-  transition: background-color 0.15s ease-out;
-}
-
-.button:hover {
-  background: var(--accent-strong);
+  box-shadow: var(--shadow) var(--cream);
+  transition:
+    transform 0.12s ease-out,
+    box-shadow 0.12s ease-out;
 }
 
 /* Focus lands here when a Batch is done; show it whatever the input device. */
 .button:focus {
-  outline: 3px solid var(--accent);
-  outline-offset: 4px;
-}
-
-.button__icon {
-  width: 1.375rem;
-  height: 1.375rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
 }
 
 .panel__hint {
-  margin: 0.875rem 0 0;
-  color: var(--ink-soft);
+  margin: 0;
   font-size: 0.9375rem;
 }
 
 .skipped {
-  margin-top: 1.75rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--rule);
+  padding: 1rem 1.15rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-inner);
+  background: var(--cream);
 }
 
 .skipped__heading {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
-  font-weight: 620;
+  margin: 0 0 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-stretch: var(--wide);
+  font-weight: 800;
 }
 
 .skipped__list {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -548,146 +632,146 @@ body {
 
 .skipped__list li {
   display: grid;
-  gap: 0.125rem;
-  padding-left: 0.875rem;
-  border-left: 3px solid var(--rule);
+  gap: 0.1rem;
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--orange);
 }
 
 .skipped__path {
   font-family: var(--font-mono);
   font-size: 0.875rem;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .skipped__reason {
-  color: var(--ink-soft);
   font-size: 0.9375rem;
 }
 
-/* ── Tracklist: the back of the sleeve ── */
+/* ── Tracklist: three side cards ── */
 
 .tracklist {
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: var(--gap);
 }
 
 .tracklist__heading {
-  margin: 0 0 1rem;
-  color: var(--ink-soft);
+  margin: 0.5rem 0 0;
+  color: var(--on-ground);
   font-family: var(--font-mono);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
-.tracklist__tracks {
+.tracks {
   display: grid;
-  gap: 1rem;
+  gap: var(--gap);
   margin: 0;
   padding: 0;
   list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
+/* Badge and title share a row, the text runs full width below: fits from 320 px up. */
 .track {
   display: grid;
-  grid-template-columns: 2.5rem 1fr;
-  column-gap: 0.75rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'side title'
+    'text text';
+  gap: 0.75rem 0.875rem;
+  align-content: start;
+  align-items: center;
+  padding: 1.25rem 1.35rem 1.4rem;
 }
 
-.track__side {
-  grid-row: span 2;
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  line-height: 1.75;
+.track:nth-child(1) {
+  background: var(--butter);
+}
+
+.track:nth-child(2) {
+  background: var(--lime);
+}
+
+.track:nth-child(3) {
+  background: var(--sky);
+}
+
+.track .side {
+  grid-area: side;
 }
 
 .track__title {
-  font-style: italic;
-  font-weight: 620;
-  font-size: 1.125rem;
+  grid-area: title;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-stretch: var(--wide);
+  font-weight: 800;
+  line-height: 1.1;
 }
 
 .track__text {
-  color: var(--ink-soft);
-}
-
-@media (min-width: 40rem) {
-  .track {
-    grid-template-columns: 2.5rem 8rem 1fr;
-  }
-
-  .track__side {
-    grid-row: auto;
-  }
+  grid-area: text;
+  margin: 0;
 }
 
 /* ── Colophon ── */
 
 .colophon {
-  padding: 1.5rem var(--gutter) 2rem;
-  color: var(--ink-soft);
+  padding-block: 0.5rem 2rem;
+  padding-inline: var(--gutter-start) var(--gutter-end);
+  color: var(--on-ground);
   font-size: 0.9375rem;
   text-align: center;
 }
 
 .colophon p {
-  max-width: var(--measure);
+  max-width: 46rem;
   margin: 0 auto;
 }
 
 .colophon a {
   display: inline-block;
   padding-block: 0.15rem;
-  color: var(--ink);
-  font-weight: 560;
+  color: inherit;
+  font-weight: 700;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
-.colophon a:hover {
-  text-decoration-thickness: 2px;
+/* ── Control feedback: the only motion. Hover only where there is a pointer. ── */
+
+@media (hover: hover) and (pointer: fine) {
+  .drop:hover {
+    background: var(--butter);
+  }
+
+  .drop:hover .drop__button,
+  .button:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 0.45rem 0.45rem 0 var(--ink);
+  }
+
+  .button:hover {
+    box-shadow: 0.45rem 0.45rem 0 var(--cream);
+  }
+
+  .language__select:hover {
+    box-shadow: 0.35rem 0.35rem 0 var(--on-ink-accent);
+  }
+
+  .colophon a:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
-/* ── Motion: the blade drops only for those who welcome movement ── */
-
-@media (prefers-reduced-motion: no-preference) {
-  .strip__frame {
-    transition: transform 0.35s var(--ease-out);
-  }
-
-  .strip__cut::before {
-    transition: transform 0.35s var(--ease-out);
-  }
-
-  .strip:hover .strip__frame:first-child,
-  .strip:focus-visible .strip__frame:first-child,
-  .is-dragging .strip__frame:first-child {
-    transform: translateX(-0.3rem) rotate(-1.5deg);
-  }
-
-  .strip:hover .strip__frame:last-child,
-  .strip:focus-visible .strip__frame:last-child,
-  .is-dragging .strip__frame:last-child {
-    transform: translateX(0.3rem) rotate(1.5deg);
-  }
-
-  .strip:hover .strip__cut::before,
-  .strip:focus-visible .strip__cut::before {
-    transform: translateX(-50%) scaleY(1.12);
-  }
-
-  .panel:not([hidden]) {
-    animation: develop 0.6s var(--ease-out);
-  }
-
-  @keyframes develop {
-    from {
-      opacity: 0;
-      transform: translateY(0.5rem);
-    }
-  }
+.drop:active .drop__button,
+.button:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -695,14 +779,14 @@ body {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
   }
 }
 
 @media (forced-colors: active) {
-  .strip,
-  .panel,
-  .promise {
+  .card,
+  .drop__button,
+  .button,
+  .language__select {
     border: 2px solid CanvasText;
   }
 
