@@ -72,6 +72,12 @@ Rules:
 
 The only motion is control feedback: a pill button lifts on hover and sinks when pressed. There are no entrance animations, idle loops, mascots or decorative movement. `prefers-reduced-motion: reduce` removes even the feedback transitions.
 
+## App icon
+
+`public/favicon.svg` is the mark: a Pair on a strip of film, in ink, pink, sky, lime and the sprocket violet. The installed-app icons in `public/icons/` are renders of it, never separate drawings: `icon-192.png` and `icon-512.png` are the favicon as is, `maskable-512.png` and `apple-touch-icon.png` put the same drawing on a full-bleed ink square, shrunk into the safe zone so Android and iOS can crop it to any shape. Redraw the favicon first, then render the PNGs again.
+
+The web app manifest in `vite.config.ts` repeats two tokens, because a manifest cannot read CSS: `theme_color` is `--ink`, so the browser bar continues the film edge, and `background_color` is the light `--ground`, for the splash screen. Change them together with the tokens.
+
 ## Illustration
 
 None. No mascots, characters or decorative drawings: the type, the colour and the film edge carry the identity.
