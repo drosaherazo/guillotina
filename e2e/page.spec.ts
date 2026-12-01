@@ -2,15 +2,27 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
 // The page itself: keyboard-only use, the three languages, and the announcements
-// a screen reader user relies on while a Batch is cut (with the placeholder pipeline
-// until the `pipeline` branch lands, the Bundle is empty but the flow is the same).
+// a screen reader user relies on while the real pipeline cuts a Batch.
 
-const scans = (count: number) =>
-  Array.from({ length: count }, (_, i) => ({
+/** Real JPEG Pairs, drawn in the page: two light Frames on dark film. */
+async function scans(page: Page, count: number) {
+  const pair = await page.evaluate(async () => {
+    const canvas = new OffscreenCanvas(1200, 800);
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#111';
+    context.fillRect(0, 0, 1200, 800);
+    context.fillStyle = '#d8c8a8';
+    context.fillRect(30, 30, 560, 740);
+    context.fillRect(610, 30, 560, 740);
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+    return [...new Uint8Array(await blob.arrayBuffer())];
+  });
+  return Array.from({ length: count }, (_, i) => ({
     name: `roll-${i + 1}.jpg`,
     mimeType: 'image/jpeg',
-    buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]),
+    buffer: Buffer.from(pair),
   }));
+}
 
 async function tabTo(page: Page, name: RegExp): Promise<void> {
   for (let i = 0; i < 15; i++) {
@@ -57,12 +69,12 @@ test.describe('in English', () => {
 
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /Choose scans or a zip/ }).click();
-    await (await chooser).setFiles(scans(12));
+    await (await chooser).setFiles(await scans(page, 12));
 
     await expect(status).toHaveText(/^\d+ of 12$/);
     const download = page.getByRole('link', { name: 'Download Bundle' });
     await expect(download).toBeFocused();
-    await expect(status).toHaveText('0 frames cut from 12 scans. No files skipped.');
+    await expect(status).toHaveText('24 frames cut from 12 scans. No files skipped.');
     await expect(download).toHaveAttribute('href', /^blob:/);
     await expect(download).toHaveAttribute('download', 'guillotina.zip');
   });
@@ -75,7 +87,7 @@ test.describe('in English', () => {
 
       const chooser = page.waitForEvent('filechooser');
       await page.getByRole('button', { name: /Choose scans or a zip/ }).click();
-      await (await chooser).setFiles(scans(2));
+      await (await chooser).setFiles(await scans(page, 2));
       await expect(page.getByRole('link', { name: 'Download Bundle' })).toBeFocused();
       await expectAccessible(page);
     }
